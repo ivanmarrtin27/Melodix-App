@@ -1,0 +1,31 @@
+---
+description: Catálogo y reproducción legales de Melodix: YouTube oficial, Deezer solo metadatos, prohibiciones permanentes.
+alwaysApply: true
+---
+
+# Melodix · catálogo legal
+
+El usuario quiere oír lo que quiera. Eso solo es válido por vías oficiales.
+
+## MVP (vía activa)
+- Búsqueda: YouTube Data API, solo en servidor (Edge Function).
+- Reproducción: IFrame oficial de YouTube, siempre visible.
+- Pueden aparecer anuncios de YouTube. No hay lock screen ni audio en segundo plano para audio de YouTube.
+- No bloquear la reproducción de YouTube detrás de un anuncio de Melodix.
+
+## v0.2 documentado
+- El reward opcional de 24 h desbloquea un tema visual, no música.
+- Quedó documentado en el anteproyecto v0.2. No es un invento posterior.
+
+## Reproductor nativo
+- Lock screen / gapless solo con MP3/M4A remotos y derechos documentados (propio, licencia, demo, Creative Commons).
+- El spike just_audio/audio_service es prueba técnica. No sirve para reproducir audio de YouTube.
+
+## Deezer
+- Solo metadatos y portadas. Nunca audio completo.
+
+## Prohibido para siempre
+yt-dlp, InnerTube, scraping, extraer audio de YouTube, ocultar el IFrame, truco Meulify/Demus, APIs no oficiales de YouTube.
+
+Ejemplo malo: WebView que suena YouTube con el vídeo tapado.
+Ejemplo bueno: `youtube_player_iframe` visible + búsqueda vía Edge Function.

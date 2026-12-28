@@ -1,0 +1,26 @@
+---
+description: Convenciones Flutter/Dart de Melodix al editar código de la app o el pubspec.
+globs: **/*.dart,**/pubspec.yaml,**/pubspec.lock,**/analysis_options.yaml
+alwaysApply: false
+---
+
+# Melodix · Flutter
+
+## Estructura
+- Features: `lib/features/<feature>/` (auth, search, player, playlists, profile).
+- Servicios desacoplados del backend. Estado con Riverpod. Rutas con go_router.
+- Android-first. No abrir trabajo iOS salvo que la fase lo pida.
+
+## Código
+- Identificadores en inglés. Textos de UI en español.
+- Widgets pequeños. Lógica fuera del `build`.
+- No añadir dependencias sin justificarlas en el plan de la fase.
+
+## Reproductores (no mezclar)
+- YouTube: solo IFrame oficial visible (`youtube_player_iframe` o equivalente oficial).
+- just_audio / audio_service: solo URLs MP3/M4A con derechos documentados.
+- Nunca pasar un id o stream de YouTube a un player nativo.
+
+## Ejemplo
+Mal: `AudioSource.uri` con una URL extraída de un vídeo de YouTube.
+Bien: IFrame YouTube para el MVP; `just_audio` solo con demos royalty-free documentadas.

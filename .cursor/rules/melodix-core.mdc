@@ -1,0 +1,28 @@
+---
+description: Contrato base del TFG Melodix: stack, método de trabajo, memoria y revisión humana.
+alwaysApply: true
+---
+
+# Melodix · núcleo
+
+TFG DAM de Iván Martín Molina (curso 2026/27). App de música Android-first.
+
+## Stack cerrado
+- Flutter 3.x + Dart, Riverpod, go_router, Supabase.
+- Arquitectura por features. Identificadores de código en inglés.
+- UI y documentación en español.
+
+## Método (curso adaptado a Cursor)
+- Al empezar una fase: leer `AGENTS.md` y `MEMORY.md`.
+- Una fase cada vez. Planificar antes de cambios grandes. Spec antes de funciones grandes.
+- El humano revisa todo el output de IA. Mentalidad de revisor: detectar ambigüedades antes de implementar.
+- Al cerrar una decisión o fase: actualizar `MEMORY.md` (máx. ~50 líneas, sin secretos).
+
+## Alcance
+- Hacer solo lo pedido. No inventar features.
+- Cambios pequeños. No reescribir lo que ya funciona.
+- Si otro proceso edita el reproductor, no sobrescribir esos archivos.
+
+## Ejemplo
+Mal: implementar RF04–RF07 en el mismo paso sin spec.
+Bien: leer `MEMORY.md`, proponer plan de una fase, implementar, verificar, actualizar memoria.
