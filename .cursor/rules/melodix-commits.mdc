@@ -1,0 +1,10 @@
+---
+description: Commits de Melodix sin marcas de IA ni coautor de Cursor
+alwaysApply: true
+---
+
+# Melodix · Commits
+
+- Los commits los firma solo el alumno. No añadas `Co-authored-by`, ni menciones a Cursor, Grok, Claude u otra IA.
+- El mensaje describe el cambio del proyecto, no la herramienta que lo escribió.
+- No reescribas commits ya publicados ni hagas force push a `main` salvo que el alumno lo pida de forma explícita.
