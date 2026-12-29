@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:melodix/core/motion/fade_slide.dart';
 import 'package:melodix/core/theme/melodix_theme.dart';
+import 'package:melodix/features/shell/screen_header.dart';
 
 class TabPlaceholderScreen extends StatelessWidget {
   const TabPlaceholderScreen({
@@ -18,29 +19,9 @@ class TabPlaceholderScreen extends StatelessWidget {
       backgroundColor: MelodixColors.background,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
+          padding: TabScreenLayout.screenPadding,
           child: ContentEntrance(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 32,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    color: MelodixColors.muted,
-                    fontSize: 16,
-                  ),
-                ),
-              ],
-            ),
+            child: ScreenHeader(title: title, subtitle: subtitle),
           ),
         ),
       ),

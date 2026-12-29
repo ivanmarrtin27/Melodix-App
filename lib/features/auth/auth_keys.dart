@@ -15,4 +15,8 @@ abstract final class AuthKeys {
   static const registerGoLogin = Key('register-go-login');
 
   static const logout = Key('profile-logout');
+  static const avatar = Key('profile-avatar');
+  static const displayName = Key('profile-display-name');
+  static const saveDisplayName = Key('profile-save-display-name');
+  static const changePhoto = Key('profile-change-photo');
 }

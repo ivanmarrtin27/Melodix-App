@@ -13,6 +13,28 @@ abstract final class MelodixColors {
   static const Color tabBar = Color(0xFF080C09);
   static const Color accentWash = Color(0x333DFF8A);
   static const Color glass = Color(0xCC08110C);
+  static const Color tabMuted = Color(0xFF8B948E);
+  static const Color hairline = Color(0x1AFFFFFF);
+  static const Color searchFill = Color(0xFF141C18);
+}
+
+/// Large titles and muted supporting copy for the logged-in shell.
+abstract final class MelodixText {
+  static const TextStyle largeTitle = TextStyle(
+    color: Colors.white,
+    fontSize: 34,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -1.15,
+    height: 1.02,
+  );
+
+  static const TextStyle subtitle = TextStyle(
+    color: MelodixColors.muted,
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0.15,
+    height: 1.45,
+  );
 }
 
 /// Bundled brand image used by splash and auth.

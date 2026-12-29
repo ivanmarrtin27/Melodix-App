@@ -6,6 +6,8 @@ import 'package:melodix/core/theme/melodix_logo.dart';
 import 'package:melodix/core/theme/melodix_theme.dart';
 import 'package:melodix/features/auth/auth_controller.dart';
 
+const double _splashLogoHeight = 124;
+
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
@@ -16,13 +18,18 @@ class SplashScreen extends ConsumerStatefulWidget {
 class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final Animation<double> _logoFade;
-  late final Animation<double> _logoScale;
-  late final Animation<double> _wordmarkFade;
+  late final CurvedAnimation _widthCurve;
+  late final CurvedAnimation _heightCurve;
+  late final CurvedAnimation _leftNoteCurve;
+  late final CurvedAnimation _rightNoteCurve;
+  late final CurvedAnimation _scaleCurve;
   late final CurvedAnimation _glowCurve;
+  late final Animation<double> _height;
+  late final Animation<double> _scale;
   late final Animation<double> _glow;
   bool _started = false;
   bool _navigated = false;
+  bool _reduceMotion = false;
 
   @override
   void initState() {
@@ -32,31 +39,41 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       duration: MelodixMotion.splash,
     );
 
-    _logoFade = CurvedAnimation(
+    // The M ribbon draws left to right, then the note heads settle in.
+    _widthCurve = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.0, 0.32, curve: MelodixMotion.curve),
+      curve: const Interval(0.0, 0.58, curve: MelodixMotion.curve),
     );
-    _logoScale = Tween<double>(begin: 0.92, end: 1).animate(_logoFade);
-    _wordmarkFade = CurvedAnimation(
+    _heightCurve = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.16, 0.46, curve: MelodixMotion.curve),
+      curve: const Interval(0.22, 0.74, curve: MelodixMotion.curve),
     );
+    _height = Tween<double>(begin: 0.50, end: 1).animate(_heightCurve);
+    _leftNoteCurve = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.28, 0.62, curve: MelodixMotion.curve),
+    );
+    _rightNoteCurve = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.40, 0.76, curve: MelodixMotion.curve),
+    );
+    _scaleCurve = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.72, 1.0, curve: MelodixMotion.curve),
+    );
+    _scale = Tween<double>(begin: 1.045, end: 1).animate(_scaleCurve);
     _glowCurve = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.18, 0.78, curve: MelodixMotion.fadeCurve),
+      curve: const Interval(0.58, 1.0, curve: MelodixMotion.fadeCurve),
     );
     _glow = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween<double>(begin: 0.18, end: 0.42),
-        weight: 40,
+        tween: Tween<double>(begin: 0.0, end: 0.40),
+        weight: 45,
       ),
       TweenSequenceItem(
-        tween: Tween<double>(begin: 0.42, end: 0.22),
-        weight: 30,
-      ),
-      TweenSequenceItem(
-        tween: Tween<double>(begin: 0.22, end: 0.0),
-        weight: 30,
+        tween: Tween<double>(begin: 0.40, end: 0.16),
+        weight: 55,
       ),
     ]).animate(_glowCurve);
 
@@ -74,27 +91,23 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       return;
     }
     _started = true;
-    if (MelodixMotion.prefersReducedMotion(context)) {
+    _reduceMotion = MelodixMotion.prefersReducedMotion(context);
+    if (_reduceMotion) {
       _controller.duration = MelodixMotion.reducedSplash;
-      _controller.forward();
-      return;
     }
     _controller.forward();
   }
 
   @override
   void dispose() {
-    _disposeIfCurved(_logoFade);
-    _disposeIfCurved(_wordmarkFade);
+    _widthCurve.dispose();
+    _heightCurve.dispose();
+    _leftNoteCurve.dispose();
+    _rightNoteCurve.dispose();
+    _scaleCurve.dispose();
     _glowCurve.dispose();
     _controller.dispose();
     super.dispose();
-  }
-
-  void _disposeIfCurved(Animation<double> animation) {
-    if (animation is CurvedAnimation) {
-      animation.dispose();
-    }
   }
 
   void _goNext() {
@@ -114,49 +127,195 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
         child: AnimatedBuilder(
           animation: _controller,
           builder: (context, child) {
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FadeTransition(
-                  opacity: _logoFade,
-                  child: ScaleTransition(
-                    scale: _logoScale,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: MelodixColors.accent.withValues(
-                              alpha: _glow.value,
-                            ),
-                            blurRadius: 36,
-                            spreadRadius: 4,
-                          ),
-                        ],
-                      ),
-                      child: child,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                FadeTransition(
-                  opacity: _wordmarkFade,
-                  child: const Text(
-                    'Melodix',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 32,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.4,
-                    ),
-                  ),
-                ),
-              ],
+            if (_reduceMotion) {
+              return child!;
+            }
+            return _LogoReveal(
+              widthProgress: _widthCurve.value,
+              heightProgress: _height.value,
+              leftNoteProgress: _leftNoteCurve.value,
+              rightNoteProgress: _rightNoteCurve.value,
+              scale: _scale.value,
+              glow: _glow.value,
             );
           },
-          child: const MelodixLogo(height: 120),
+          child: const MelodixLogo(height: _splashLogoHeight),
         ),
       ),
     );
+  }
+}
+
+/// Builds the note-M in parts: ribbon wipe, then each note head.
+class _LogoReveal extends StatelessWidget {
+  const _LogoReveal({
+    required this.widthProgress,
+    required this.heightProgress,
+    required this.leftNoteProgress,
+    required this.rightNoteProgress,
+    required this.scale,
+    required this.glow,
+  });
+
+  final double widthProgress;
+  final double heightProgress;
+  final double leftNoteProgress;
+  final double rightNoteProgress;
+  final double scale;
+  final double glow;
+
+  @override
+  Widget build(BuildContext context) {
+    const logo = MelodixLogo(height: _splashLogoHeight);
+    final wipe = widthProgress.clamp(0.0, 1.0);
+    final softEdge = (wipe + 0.16).clamp(0.0, 1.0);
+
+    return Transform.scale(
+      scale: scale,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: MelodixColors.accent.withValues(alpha: glow),
+              blurRadius: 36,
+              spreadRadius: 4,
+            ),
+          ],
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            _NoteHead(
+              progress: leftNoteProgress,
+              slide: const Offset(-10, 14),
+              clipper: const _RegionClipper(
+                left: 0,
+                top: 0.52,
+                right: 0.46,
+                bottom: 1,
+              ),
+            ),
+            _NoteHead(
+              progress: rightNoteProgress,
+              slide: const Offset(10, 14),
+              clipper: const _RegionClipper(
+                left: 0.54,
+                top: 0.50,
+                right: 1,
+                bottom: 1,
+              ),
+            ),
+            ClipRect(
+              clipper: _ConstructionClipper(
+                widthProgress: wipe,
+                heightProgress: heightProgress,
+              ),
+              child: ShaderMask(
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (bounds) {
+                  return LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: const [
+                      Colors.white,
+                      Colors.white,
+                      Colors.transparent,
+                    ],
+                    stops: [0, wipe, softEdge < wipe ? 1.0 : softEdge],
+                  ).createShader(bounds);
+                },
+                child: logo,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NoteHead extends StatelessWidget {
+  const _NoteHead({
+    required this.progress,
+    required this.slide,
+    required this.clipper,
+  });
+
+  final double progress;
+  final Offset slide;
+  final CustomClipper<Rect> clipper;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = progress.clamp(0.0, 1.0);
+    return Opacity(
+      opacity: t,
+      child: Transform.translate(
+        offset: slide * (1 - t),
+        child: ClipRect(
+          clipper: clipper,
+          child: const MelodixLogo(height: _splashLogoHeight),
+        ),
+      ),
+    );
+  }
+}
+
+class _ConstructionClipper extends CustomClipper<Rect> {
+  const _ConstructionClipper({
+    required this.widthProgress,
+    required this.heightProgress,
+  });
+
+  final double widthProgress;
+  final double heightProgress;
+
+  @override
+  Rect getClip(Size size) {
+    return Rect.fromLTWH(
+      0,
+      0,
+      size.width * widthProgress.clamp(0.0, 1.0),
+      size.height * heightProgress.clamp(0.0, 1.0),
+    );
+  }
+
+  @override
+  bool shouldReclip(covariant _ConstructionClipper oldClipper) {
+    return oldClipper.widthProgress != widthProgress ||
+        oldClipper.heightProgress != heightProgress;
+  }
+}
+
+class _RegionClipper extends CustomClipper<Rect> {
+  const _RegionClipper({
+    required this.left,
+    required this.top,
+    required this.right,
+    required this.bottom,
+  });
+
+  final double left;
+  final double top;
+  final double right;
+  final double bottom;
+
+  @override
+  Rect getClip(Size size) {
+    return Rect.fromLTRB(
+      size.width * left,
+      size.height * top,
+      size.width * right,
+      size.height * bottom,
+    );
+  }
+
+  @override
+  bool shouldReclip(covariant _RegionClipper oldClipper) {
+    return oldClipper.left != left ||
+        oldClipper.top != top ||
+        oldClipper.right != right ||
+        oldClipper.bottom != bottom;
   }
 }

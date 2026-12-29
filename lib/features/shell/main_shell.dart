@@ -55,23 +55,43 @@ class _MelodixTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: MelodixColors.tabBar,
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: MelodixColors.tabBar,
+        border: Border(
+          top: BorderSide(color: MelodixColors.hairline, width: 0.5),
+        ),
+      ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-          child: Row(
-            children: [
-              for (var i = 0; i < _items.length; i++)
-                Expanded(
-                  child: _TabButton(
-                    spec: _items[i],
-                    selected: i == currentIndex,
-                    onTap: () => onSelect(i),
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final tabWidth = constraints.maxWidth / _items.length;
+              return Stack(
+                alignment: Alignment.bottomCenter,
+                children: [
+                  Row(
+                    children: [
+                      for (var i = 0; i < _items.length; i++)
+                        Expanded(
+                          child: _TabButton(
+                            spec: _items[i],
+                            selected: i == currentIndex,
+                            onTap: () => onSelect(i),
+                          ),
+                        ),
+                    ],
                   ),
-                ),
-            ],
+                  _SlidingTabIndicator(
+                    currentIndex: currentIndex,
+                    tabWidth: tabWidth,
+                    tabCount: _items.length,
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -91,7 +111,50 @@ class _TabSpec {
   final IconData selectedIcon;
 }
 
-class _TabButton extends StatelessWidget {
+class _SlidingTabIndicator extends StatelessWidget {
+  const _SlidingTabIndicator({
+    required this.currentIndex,
+    required this.tabWidth,
+    required this.tabCount,
+  });
+
+  final int currentIndex;
+  final double tabWidth;
+  final int tabCount;
+
+  static const double _width = 18;
+  static const double _height = 3;
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = MelodixMotion.durationOf(context, MelodixMotion.tab);
+    final left = (tabWidth * currentIndex) + ((tabWidth - _width) / 2);
+
+    return AnimatedPositioned(
+      duration: duration,
+      curve: MelodixMotion.curve,
+      left: left.clamp(0, (tabWidth * tabCount) - _width),
+      bottom: 1,
+      child: IgnorePointer(
+        child: Container(
+          width: _width,
+          height: _height,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(99),
+            gradient: const LinearGradient(
+              colors: [MelodixColors.accentBright, MelodixColors.accentMid],
+            ),
+            boxShadow: const [
+              BoxShadow(color: Color(0x663DFF8A), blurRadius: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TabButton extends StatefulWidget {
   const _TabButton({
     required this.spec,
     required this.selected,
@@ -103,47 +166,119 @@ class _TabButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_TabButton> createState() => _TabButtonState();
+}
+
+class _TabButtonState extends State<_TabButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _select;
+  late final CurvedAnimation _selectCurved;
+  late final Animation<double> _iconScale;
+
+  @override
+  void initState() {
+    super.initState();
+    _select = AnimationController(
+      vsync: this,
+      duration: MelodixMotion.tab,
+      value: widget.selected ? 1 : 0,
+    );
+    _selectCurved = CurvedAnimation(
+      parent: _select,
+      curve: MelodixMotion.curve,
+    );
+    _iconScale = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween<double>(begin: 1, end: 1.12), weight: 42),
+      TweenSequenceItem(
+        tween: Tween<double>(
+          begin: 1.12,
+          end: MelodixMotion.tabIconSelectedScale,
+        ),
+        weight: 58,
+      ),
+    ]).animate(_selectCurved);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MelodixMotion.prefersReducedMotion(context)) {
+      _select.value = widget.selected ? 1 : 0;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _TabButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selected == widget.selected) {
+      return;
+    }
+    if (MelodixMotion.prefersReducedMotion(context)) {
+      _select.value = widget.selected ? 1 : 0;
+      return;
+    }
+    if (widget.selected) {
+      _select.forward(from: 0);
+    } else {
+      _select.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _selectCurved.dispose();
+    _select.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final color = selected ? MelodixColors.accent : MelodixColors.muted;
-    final duration = MelodixMotion.durationOf(context, MelodixMotion.fast);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
-        child: AnimatedContainer(
-          duration: duration,
-          curve: MelodixMotion.curve,
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: selected ? MelodixColors.accentWash : Colors.transparent,
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AnimatedScale(
-                scale: selected ? 1.08 : 1,
-                duration: duration,
-                curve: MelodixMotion.curve,
-                child: Icon(
-                  selected ? spec.selectedIcon : spec.icon,
-                  color: color,
+    return InkWell(
+      onTap: widget.onTap,
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: Colors.transparent,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(0, 4, 0, 10),
+        child: AnimatedBuilder(
+          animation: _select,
+          builder: (context, _) {
+            final t = _select.value;
+            final color = Color.lerp(
+              MelodixColors.tabMuted,
+              MelodixColors.accent,
+              t,
+            )!;
+            final scale = _select.status == AnimationStatus.reverse
+                ? 1 + ((MelodixMotion.tabIconSelectedScale - 1) * t)
+                : _iconScale.value;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Transform.scale(
+                  scale: scale,
+                  child: Icon(
+                    t > 0.5 ? widget.spec.selectedIcon : widget.spec.icon,
+                    color: color,
+                    size: 24,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              AnimatedDefaultTextStyle(
-                duration: duration,
-                curve: MelodixMotion.curve,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 12,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                const SizedBox(height: 3),
+                Text(
+                  widget.spec.label,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 10,
+                    fontWeight: FontWeight.lerp(
+                      FontWeight.w400,
+                      FontWeight.w600,
+                      t,
+                    ),
+                    letterSpacing: 0.1,
+                  ),
                 ),
-                child: Text(spec.label),
-              ),
-            ],
-          ),
+              ],
+            );
+          },
         ),
       ),
     );

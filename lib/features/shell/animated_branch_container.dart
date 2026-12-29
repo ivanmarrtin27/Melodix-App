@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:melodix/core/motion/melodix_motion.dart';
 
-/// Keeps branch navigators alive and cross-fades when the selected tab changes.
+/// Keeps branch navigators alive and transitions when the selected tab changes.
 class AnimatedBranchContainer extends StatefulWidget {
   const AnimatedBranchContainer({
     super.key,
@@ -13,7 +13,8 @@ class AnimatedBranchContainer extends StatefulWidget {
   final List<Widget> children;
 
   @override
-  State<AnimatedBranchContainer> createState() => _AnimatedBranchContainerState();
+  State<AnimatedBranchContainer> createState() =>
+      _AnimatedBranchContainerState();
 }
 
 class _AnimatedBranchContainerState extends State<AnimatedBranchContainer>
@@ -28,7 +29,7 @@ class _AnimatedBranchContainerState extends State<AnimatedBranchContainer>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: MelodixMotion.standard,
+      duration: MelodixMotion.tab,
       value: 1,
     );
     _curved = CurvedAnimation(parent: _controller, curve: MelodixMotion.curve);
@@ -55,7 +56,7 @@ class _AnimatedBranchContainerState extends State<AnimatedBranchContainer>
 
     _outgoingIndex = oldWidget.currentIndex;
     _controller
-      ..duration = MelodixMotion.standard
+      ..duration = MelodixMotion.tab
       ..forward(from: 0);
   }
 
@@ -68,15 +69,31 @@ class _AnimatedBranchContainerState extends State<AnimatedBranchContainer>
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        for (var i = 0; i < widget.children.length; i++) _buildBranch(i),
-      ],
+    final reduceMotion = MelodixMotion.prefersReducedMotion(context);
+    final branches = <Widget>[
+      for (var i = 0; i < widget.children.length; i++)
+        if (i != widget.currentIndex && i != _outgoingIndex)
+          KeyedSubtree(
+            key: ValueKey<int>(i),
+            child: _buildBranch(i, reduceMotion: reduceMotion),
+          ),
+      if (_outgoingIndex != null)
+        KeyedSubtree(
+          key: ValueKey<int>(_outgoingIndex!),
+          child: _buildBranch(_outgoingIndex!, reduceMotion: reduceMotion),
+        ),
+      KeyedSubtree(
+        key: ValueKey<int>(widget.currentIndex),
+        child: _buildBranch(widget.currentIndex, reduceMotion: reduceMotion),
+      ),
+    ];
+
+    return ClipRect(
+      child: Stack(fit: StackFit.expand, children: branches),
     );
   }
 
-  Widget _buildBranch(int index) {
+  Widget _buildBranch(int index, {required bool reduceMotion}) {
     final child = widget.children[index];
     final isCurrent = index == widget.currentIndex;
     final isOutgoing = index == _outgoingIndex;
@@ -88,28 +105,40 @@ class _AnimatedBranchContainerState extends State<AnimatedBranchContainer>
       );
     }
 
-    final incomingOffset = Offset(
-      MelodixMotion.tabSlide.dx * _direction,
-      0,
-    );
-    final outgoingOffset = Offset(
-      -MelodixMotion.tabSlide.dx * _direction,
-      0,
-    );
+    final opacity = isCurrent ? _curved : ReverseAnimation(_curved);
 
-    final opacity = isCurrent
-        ? _curved
-        : ReverseAnimation(_curved);
+    if (reduceMotion) {
+      return IgnorePointer(
+        ignoring: !isCurrent,
+        child: TickerMode(
+          enabled: isCurrent,
+          child: FadeTransition(opacity: opacity, child: child),
+        ),
+      );
+    }
+
+    final incomingOffset = Offset(MelodixMotion.tabSlide.dx * _direction, 0);
+    final outgoingOffset = Offset(-MelodixMotion.tabSlide.dx * _direction, 0);
+
     final slide = isCurrent
-        ? Tween<Offset>(begin: incomingOffset, end: Offset.zero).animate(_curved)
-        : Tween<Offset>(begin: Offset.zero, end: outgoingOffset).animate(_curved);
+        ? Tween<Offset>(
+            begin: incomingOffset,
+            end: Offset.zero,
+          ).animate(_curved)
+        : Tween<Offset>(
+            begin: Offset.zero,
+            end: outgoingOffset,
+          ).animate(_curved);
+    final fade = isCurrent
+        ? Tween<double>(begin: 0.88, end: 1).animate(_curved)
+        : Tween<double>(begin: 1, end: 0.88).animate(_curved);
 
     return IgnorePointer(
       ignoring: !isCurrent,
       child: TickerMode(
         enabled: isCurrent,
         child: FadeTransition(
-          opacity: opacity,
+          opacity: fade,
           child: SlideTransition(position: slide, child: child),
         ),
       ),

@@ -61,6 +61,26 @@ class AuthController extends Notifier<AuthSession?> {
     return null;
   }
 
+  /// Stores an optional local display name on the mock session.
+  /// Empty input clears the name. Returns a Spanish error or null.
+  String? updateDisplayName(String raw) {
+    final session = state;
+    if (session == null) {
+      return 'No hay sesión';
+    }
+
+    final trimmed = raw.trim();
+    if (trimmed.length > 40) {
+      return 'El nombre es demasiado largo';
+    }
+
+    state = session.copyWith(
+      displayName: trimmed.isEmpty ? null : trimmed,
+      clearDisplayName: trimmed.isEmpty,
+    );
+    return null;
+  }
+
   void logout() {
     state = null;
   }

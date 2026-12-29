@@ -6,6 +6,9 @@ import 'package:melodix/core/theme/melodix_theme.dart';
 
 /// Slow green mesh behind auth forms. Ignores pointers so taps and the
 /// keyboard stay usable. Reduced motion shows a static green gradient.
+///
+/// The loop never stops while this widget is visible, except under reduced
+/// motion or widget tests (`pumpAndSettle` cannot finish on a repeating ticker).
 class AuthAnimatedBackground extends StatefulWidget {
   const AuthAnimatedBackground({super.key});
 
@@ -62,15 +65,17 @@ class _AuthAnimatedBackgroundState extends State<AuthAnimatedBackground>
     }
 
     return IgnorePointer(
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, child) {
-          return CustomPaint(
-            painter: _AuthGradientPainter(progress: _controller.value),
-            child: child,
-          );
-        },
-        child: const SizedBox.expand(),
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, child) {
+            return CustomPaint(
+              painter: _AuthGradientPainter(progress: _controller.value),
+              child: child,
+            );
+          },
+          child: const SizedBox.expand(),
+        ),
       ),
     );
   }
@@ -87,12 +92,12 @@ class _StaticAuthGradient extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF0B8F55),
+            Color(0xFF147A4A),
             MelodixColors.background,
-            Color(0xFF123D28),
+            Color(0xFF0E5C38),
             MelodixColors.background,
           ],
-          stops: [0, 0.38, 0.72, 1],
+          stops: [0, 0.28, 0.62, 1],
         ),
       ),
       child: SizedBox.expand(),
@@ -110,53 +115,76 @@ class _AuthGradientPainter extends CustomPainter {
     final rect = Offset.zero & size;
     canvas.drawRect(rect, Paint()..color = MelodixColors.background);
 
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            const Color(0xFF0E4A30).withValues(alpha: 0.85),
+            MelodixColors.background,
+            const Color(0xFF0B3A26).withValues(alpha: 0.70),
+            MelodixColors.background,
+          ],
+          stops: const [0, 0.34, 0.68, 1],
+        ).createShader(rect),
+    );
+
     final turn = progress * math.pi * 2;
     _orb(
       canvas,
       Offset(
         size.width * (0.18 + 0.08 * math.sin(turn)),
-        size.height * (0.16 + 0.05 * math.cos(turn)),
+        size.height * (0.14 + 0.05 * math.cos(turn)),
       ),
-      size.shortestSide * 0.92,
-      MelodixColors.accentBright.withValues(alpha: 0.26),
+      size.shortestSide * 0.58,
+      MelodixColors.accentBright.withValues(alpha: 0.52),
     );
     _orb(
       canvas,
       Offset(
-        size.width * (0.84 + 0.07 * math.cos(turn * 0.85)),
-        size.height * (0.30 + 0.07 * math.sin(turn * 0.9)),
+        size.width * (0.86 + 0.06 * math.cos(turn * 0.85)),
+        size.height * (0.28 + 0.06 * math.sin(turn * 0.9)),
       ),
-      size.shortestSide * 0.78,
-      MelodixColors.accentMid.withValues(alpha: 0.22),
+      size.shortestSide * 0.48,
+      MelodixColors.accent.withValues(alpha: 0.42),
     );
     _orb(
       canvas,
       Offset(
-        size.width * (0.46 + 0.10 * math.sin(turn * 0.65)),
-        size.height * (0.86 + 0.04 * math.cos(turn)),
+        size.width * (0.42 + 0.09 * math.sin(turn * 0.65)),
+        size.height * (0.88 + 0.04 * math.cos(turn)),
       ),
-      size.shortestSide * 1.05,
-      MelodixColors.accentDeep.withValues(alpha: 0.34),
+      size.shortestSide * 0.62,
+      MelodixColors.accentMid.withValues(alpha: 0.46),
     );
 
     canvas.drawRect(
       rect,
       Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
+        ..shader = RadialGradient(
+          center: Alignment.center,
+          radius: 1.05,
           colors: [
-            MelodixColors.background.withValues(alpha: 0.18),
             MelodixColors.background.withValues(alpha: 0.42),
-            MelodixColors.background.withValues(alpha: 0.62),
+            MelodixColors.background.withValues(alpha: 0.10),
+            Colors.transparent,
           ],
+          stops: const [0, 0.46, 1],
         ).createShader(rect),
     );
   }
 
+  /// Tight falloff so the orb stays a readable disc instead of a blur wash.
   void _orb(Canvas canvas, Offset center, double radius, Color color) {
     final shader = RadialGradient(
-      colors: [color, color.withValues(alpha: 0)],
+      colors: [
+        color,
+        color.withValues(alpha: color.a * 0.55),
+        color.withValues(alpha: 0),
+      ],
+      stops: const [0.0, 0.38, 1.0],
     ).createShader(Rect.fromCircle(center: center, radius: radius));
     canvas.drawCircle(center, radius, Paint()..shader = shader);
   }
