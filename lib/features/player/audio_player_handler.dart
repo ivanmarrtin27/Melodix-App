@@ -6,12 +6,12 @@ import 'package:just_audio/just_audio.dart';
 import 'package:melodix/features/player/demo_playlist.dart';
 import 'package:rxdart/rxdart.dart';
 
-/// Background audio handler for a gapless remote MP3/M4A playlist.
+/// Handler de audio en segundo plano para una lista gapless de MP3/M4A remotos.
 ///
-/// just_audio 0.10 deprecates [ConcatenatingAudioSource] in favour of
-/// [AudioPlayer.setAudioSources], but the concatenating source is still the
-/// live gapless queue used by the player and is kept here so items can be
-/// added, removed and reordered without restarting playback.
+/// just_audio 0.10 marca [ConcatenatingAudioSource] como obsoleto a favor de
+/// [AudioPlayer.setAudioSources], pero la fuente concatenada sigue siendo la
+/// cola gapless en vivo del reproductor y se mantiene aquí para poder
+/// añadir, quitar y reordenar ítems sin reiniciar la reproducción.
 class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
   AudioPlayerHandler({List<MediaItem>? initialQueue})
       : _initialQueue = initialQueue ?? demoPlaylist {
@@ -22,7 +22,7 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
   final AudioPlayer _player = AudioPlayer();
   final Completer<void> _ready = Completer<void>();
 
-  /// Gapless playlist managed as a concatenating source.
+  /// Lista gapless gestionada como fuente concatenada.
   // ignore: deprecated_member_use
   late final ConcatenatingAudioSource _playlist;
 
@@ -52,7 +52,7 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler {
 
       // ignore: deprecated_member_use
       _playlist = ConcatenatingAudioSource(
-        // Preload neighbouring items so Android/iOS/macOS can play gaplessly.
+        // Precarga los ítems vecinos para que Android/iOS/macOS puedan reproducir sin huecos.
         useLazyPreparation: false,
         children: _sourcesFromItems(_initialQueue),
       );

@@ -139,7 +139,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             GoogleSignInButton(
               key: AuthKeys.registerGoogle,
               label: 'Continuar con Google',
-              onPressed: () => showGoogleSignInUnavailable(context),
+              onPressed: () => signInWithGoogleDevShortcut(ref),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              kGoogleDevAdminNote,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: MelodixColors.muted, fontSize: 12),
             ),
             const SizedBox(height: 12),
             TextButton(

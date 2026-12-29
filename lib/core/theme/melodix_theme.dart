@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Dark visual style for Melodix: near-black background and logo greens.
+/// Estilo visual oscuro de Melodix: fondo casi negro y verdes del logo.
 abstract final class MelodixColors {
   static const Color background = Color(0xFF050805);
   static const Color surface = Color(0xFF0E1612);
@@ -18,7 +18,7 @@ abstract final class MelodixColors {
   static const Color searchFill = Color(0xFF141C18);
 }
 
-/// Large titles and muted supporting copy for the logged-in shell.
+/// Títulos grandes y texto de apoyo atenuado para el shell con sesión.
 abstract final class MelodixText {
   static const TextStyle largeTitle = TextStyle(
     color: Colors.white,
@@ -37,7 +37,7 @@ abstract final class MelodixText {
   );
 }
 
-/// Bundled brand image used by splash and auth.
+/// Imagen de marca empaquetada que usan el splash y la autenticación.
 abstract final class MelodixAssets {
   static const String logo = 'assets/branding/melodix_logo.png';
 }

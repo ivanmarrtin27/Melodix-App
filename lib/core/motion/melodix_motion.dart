@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Shared timings and curves for Melodix UI motion.
-/// Prefer short ease-out motion; skip or shorten it when the OS requests it.
+/// Tiempos y curvas compartidos del movimiento de la UI de Melodix.
+/// Prefiere un ease-out breve; se omite o se acorta cuando el sistema lo pide.
 abstract final class MelodixMotion {
   static const Duration fast = Duration(milliseconds: 220);
   static const Duration standard = Duration(milliseconds: 280);
@@ -19,7 +19,7 @@ abstract final class MelodixMotion {
   static const Offset tabSlide = Offset(1, 0);
   static const double tabIconSelectedScale = 1.08;
 
-  /// Android "Remove animations" and iOS Reduce Motion.
+  /// «Quitar animaciones» de Android y Reduce Motion de iOS.
   static bool prefersReducedMotion(BuildContext context) {
     if (MediaQuery.disableAnimationsOf(context)) {
       return true;

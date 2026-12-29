@@ -1,4 +1,4 @@
-/// Local form checks for the mock auth screens. No network calls.
+/// Comprobaciones locales de formulario para las pantallas mock de acceso. Sin llamadas de red.
 abstract final class AuthValidators {
   static final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
@@ -19,7 +19,7 @@ abstract final class AuthValidators {
     return null;
   }
 
-  /// Login accepts the demo username `admin` (any case) or a valid email.
+  /// El acceso acepta el usuario demo `admin` (sin distinguir mayúsculas) o un correo válido.
   static String? loginIdentifier(String? value) {
     final identifier = value?.trim() ?? '';
     if (identifier.isEmpty) {

@@ -7,8 +7,8 @@ import com.ryanheise.audioservice.AudioServiceActivity
 class MainActivity : AudioServiceActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            // Drop the system splash immediately so Flutter can continue with
-            // the same dark logo frame instead of a zoom/fade that flashes.
+            // Quita el splash del sistema de inmediato para que Flutter continúe con
+            // el mismo fotograma oscuro del logo, en vez de un zoom/fundido que parpadea.
             splashScreen.setOnExitAnimationListener { splashScreenView ->
                 splashScreenView.remove()
             }

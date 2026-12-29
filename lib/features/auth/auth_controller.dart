@@ -2,11 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:melodix/features/auth/auth_session.dart';
 import 'package:melodix/features/auth/auth_validators.dart';
 
-/// Mock accounts live only in memory for this process.
-/// Passwords are not hashed and are never sent to a backend.
+/// Las cuentas mock viven solo en memoria de este proceso.
+/// Las contraseñas no se hashean y nunca se envían a un backend.
 ///
-/// A public demo account (`admin` / `admin`) is seeded on every [build],
-/// including after a hot restart. It is not persisted.
+/// En cada [build] se siembra una cuenta demo pública (`admin` / `admin`),
+/// también tras un hot restart. No se persiste.
 class AuthController extends Notifier<AuthSession?> {
   static const demoPassword = 'admin';
 
@@ -61,8 +61,14 @@ class AuthController extends Notifier<AuthSession?> {
     return null;
   }
 
-  /// Stores an optional local display name on the mock session.
-  /// Empty input clears the name. Returns a Spanish error or null.
+  /// Atajo temporal de desarrollo: abre la misma sesión mock que `admin` / `admin`.
+  /// No hay OAuth ni red. No usar en una fase de cuenta real.
+  void signInAsDemoAdmin() {
+    login(identifier: AuthValidators.demoIdentifier, password: demoPassword);
+  }
+
+  /// Guarda un nombre local opcional en la sesión mock.
+  /// Un texto vacío borra el nombre. Devuelve un error en español o null.
   String? updateDisplayName(String raw) {
     final session = state;
     if (session == null) {

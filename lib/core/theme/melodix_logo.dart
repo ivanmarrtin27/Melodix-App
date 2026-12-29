@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:melodix/core/theme/melodix_theme.dart';
 
-/// In-app Melodix mark: green musical-note M on a transparent background.
+/// Marca de Melodix en la app: M verde de nota musical sobre fondo transparente.
 class MelodixLogo extends StatelessWidget {
   const MelodixLogo({super.key, this.height = 96});
 

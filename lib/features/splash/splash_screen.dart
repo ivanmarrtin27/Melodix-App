@@ -39,7 +39,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       duration: MelodixMotion.splash,
     );
 
-    // The M ribbon draws left to right, then the note heads settle in.
+    // La cinta de la M se dibuja de izquierda a derecha y luego se asientan las cabezas de las notas.
     _widthCurve = CurvedAnimation(
       parent: _controller,
       curve: const Interval(0.0, 0.58, curve: MelodixMotion.curve),
@@ -146,7 +146,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   }
 }
 
-/// Builds the note-M in parts: ribbon wipe, then each note head.
+/// Construye la nota-M por partes: primero la cinta y luego cada cabeza de nota.
 class _LogoReveal extends StatelessWidget {
   const _LogoReveal({
     required this.widthProgress,

@@ -1,14 +1,14 @@
-/// In-memory session used until Supabase Auth is configured.
+/// Sesión en memoria hasta configurar Supabase Auth.
 class AuthSession {
   const AuthSession({required this.email, this.displayName});
 
-  /// Login identifier: demo `admin` or a normalized email.
+  /// Identificador de acceso: demo `admin` o un correo normalizado.
   final String email;
 
-  /// Optional local name shown on Profile. Not a real account field.
+  /// Nombre local opcional que se muestra en Perfil. No es un campo de cuenta real.
   final String? displayName;
 
-  /// First letter of [email] (`admin` → `A`, email → first character).
+  /// Primera letra de [email] (`admin` → `A`; correo → el primer carácter).
   String get avatarInitial {
     final value = email.trim();
     if (value.isEmpty) {

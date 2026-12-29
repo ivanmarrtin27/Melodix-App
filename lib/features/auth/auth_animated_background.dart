@@ -4,11 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:melodix/core/motion/melodix_motion.dart';
 import 'package:melodix/core/theme/melodix_theme.dart';
 
-/// Slow green mesh behind auth forms. Ignores pointers so taps and the
-/// keyboard stay usable. Reduced motion shows a static green gradient.
+/// Malla verde lenta detrás de los formularios de acceso. Ignora punteros para que toques y el
+/// teclado sigan usables. Con movimiento reducido se muestra un degradado verde estático.
 ///
-/// The loop never stops while this widget is visible, except under reduced
-/// motion or widget tests (`pumpAndSettle` cannot finish on a repeating ticker).
+/// El bucle no se detiene mientras este widget es visible, salvo con movimiento
+/// reducido o en tests de widgets (`pumpAndSettle` no puede terminar con un ticker que se repite).
 class AuthAnimatedBackground extends StatefulWidget {
   const AuthAnimatedBackground({super.key});
 
@@ -22,7 +22,7 @@ class _AuthAnimatedBackgroundState extends State<AuthAnimatedBackground>
 
   late final AnimationController _controller;
 
-  /// Widget tests use pumpAndSettle, which never finishes on a looping ticker.
+  /// Los tests de widgets usan pumpAndSettle, que nunca termina con un ticker en bucle.
   bool get _inWidgetTest {
     return WidgetsBinding.instance.runtimeType.toString().contains(
       'TestWidgetsFlutterBinding',
@@ -176,7 +176,7 @@ class _AuthGradientPainter extends CustomPainter {
     );
   }
 
-  /// Tight falloff so the orb stays a readable disc instead of a blur wash.
+  /// Caída rápida para que el orbe siga siendo un disco legible en vez de un velo borroso.
   void _orb(Canvas canvas, Offset center, double radius, Color color) {
     final shader = RadialGradient(
       colors: [

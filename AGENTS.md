@@ -10,7 +10,7 @@ TFG DAM de Iván Martín Molina (2026/27): app Android de música para oír tema
 - `flutter pub get` · `flutter run` · `flutter test` · `flutter analyze`
 
 ## Convenciones
-- UI y docs en español. Identificadores en inglés.
+- UI, docs y comentarios en español. Identificadores en inglés.
 - El humano revisa todo el output de IA.
 
 ## Memoria

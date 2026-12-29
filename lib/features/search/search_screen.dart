@@ -1,26 +1,30 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melodix/core/motion/fade_slide.dart';
 import 'package:melodix/core/theme/melodix_theme.dart';
+import 'package:melodix/features/search/search_controller.dart';
 import 'package:melodix/features/search/search_keys.dart';
+import 'package:melodix/features/search/search_result.dart';
 import 'package:melodix/features/shell/screen_header.dart';
 
 const String kSearchEmptyValidation = 'Escribe algo para buscar';
-const String kSearchNextStepCopy =
-    'La búsqueda oficial llegará en el siguiente paso.';
+const String kSearchEmptyResultsCopy = 'No hay resultados para esta búsqueda.';
 const String kSearchCategoriesTitle = 'Categorías';
 
-/// Browse labels shown on the idle Search tab. UI only; not a live catalog.
+/// Etiquetas de exploración de la pestaña Buscar en reposo. Solo UI; no es un catálogo en vivo.
+/// Cada color está oscurecido para que el nombre en blanco tenga contraste sobre el fondo oscuro.
 const List<SearchCategory> kSearchCategories = [
-  SearchCategory(name: 'Pop', accent: Color(0xFF1A8F62)),
-  SearchCategory(name: 'Rock', accent: Color(0xFF1F6B52)),
-  SearchCategory(name: 'Electrónica', accent: Color(0xFF147A6A)),
-  SearchCategory(name: 'Hip hop', accent: Color(0xFF2A6B3A)),
-  SearchCategory(name: 'Latina', accent: Color(0xFF3D7A28)),
-  SearchCategory(name: 'Indie', accent: Color(0xFF1A5C48)),
-  SearchCategory(name: 'Clásica', accent: Color(0xFF245C4E)),
-  SearchCategory(name: 'Jazz', accent: Color(0xFF1E5640)),
-  SearchCategory(name: 'R&B', accent: Color(0xFF2C6A3C)),
-  SearchCategory(name: 'Metal', accent: Color(0xFF1A4A3C)),
+  SearchCategory(name: 'Pop', accent: Color(0xFFC2185B)),
+  SearchCategory(name: 'Rock', accent: Color(0xFFC62828)),
+  SearchCategory(name: 'Electrónica', accent: Color(0xFF007A86)),
+  SearchCategory(name: 'Hip hop', accent: Color(0xFFB45309)),
+  SearchCategory(name: 'Latina', accent: Color(0xFFC2410C)),
+  SearchCategory(name: 'Indie', accent: Color(0xFF7B1FA2)),
+  SearchCategory(name: 'Clásica', accent: Color(0xFF8A6A14)),
+  SearchCategory(name: 'Jazz', accent: Color(0xFF0D47A1)),
+  SearchCategory(name: 'R&B', accent: Color(0xFFBE3D6E)),
+  SearchCategory(name: 'Metal', accent: Color(0xFF546E7A)),
 ];
 
 class SearchCategory {
@@ -30,33 +34,57 @@ class SearchCategory {
   final Color accent;
 }
 
-enum _SearchFeedback { idle, empty, deferred }
-
-/// Local search UI. Does not call YouTube, Supabase or any catalog API.
-class SearchScreen extends StatefulWidget {
+/// Pestaña Buscar: categorías en reposo y resultados de la Edge Function al enviar.
+class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
 
   @override
-  State<SearchScreen> createState() => _SearchScreenState();
+  ConsumerState<SearchScreen> createState() => _SearchScreenState();
 }
 
-class _SearchScreenState extends State<SearchScreen> {
+class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _queryController = TextEditingController();
-  _SearchFeedback _feedback = _SearchFeedback.idle;
+  bool _showEmptyValidation = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _queryController.addListener(_onQueryChanged);
+  }
 
   @override
   void dispose() {
+    _queryController.removeListener(_onQueryChanged);
     _queryController.dispose();
     super.dispose();
   }
 
+  /// Hay texto en el campo (también espacios). La cruceta aparece en ese caso.
+  bool get _hasQueryText => _queryController.text.isNotEmpty;
+
+  void _onQueryChanged() {
+    if (_queryController.text.trim().isNotEmpty && _showEmptyValidation) {
+      _showEmptyValidation = false;
+    }
+    // Reconstruye también para mostrar u ocultar la cruceta al escribir.
+    setState(() {});
+  }
+
+  /// Vacía la consulta y vuelve al reposo: categorías otra vez visibles.
+  void _clearQuery() {
+    _queryController.clear();
+    ref.read(searchControllerProvider.notifier).reset();
+    setState(() => _showEmptyValidation = false);
+  }
+
   void _submit() {
     final query = _queryController.text.trim();
-    setState(() {
-      _feedback = query.isEmpty
-          ? _SearchFeedback.empty
-          : _SearchFeedback.deferred;
-    });
+    if (query.isEmpty) {
+      setState(() => _showEmptyValidation = true);
+      return;
+    }
+    setState(() => _showEmptyValidation = false);
+    ref.read(searchControllerProvider.notifier).search(query);
   }
 
   void _submitCategory(String name) {
@@ -67,9 +95,14 @@ class _SearchScreenState extends State<SearchScreen> {
     _submit();
   }
 
+  void _openResult(SearchResult result) {
+    context.push('/watch/${result.videoId}', extra: result);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final submitted = _feedback == _SearchFeedback.deferred;
+    final search = ref.watch(searchControllerProvider);
+    final searching = search.isActive;
 
     return Scaffold(
       backgroundColor: MelodixColors.background,
@@ -94,6 +127,9 @@ class _SearchScreenState extends State<SearchScreen> {
                       Icons.search,
                       color: MelodixColors.tabMuted,
                     ),
+                    suffixIcon: _hasQueryText
+                        ? _ClearSearchButton(onPressed: _clearQuery)
+                        : null,
                     filled: true,
                     fillColor: MelodixColors.searchFill,
                     contentPadding: const EdgeInsets.symmetric(
@@ -117,19 +153,22 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                   ),
                 ),
-                if (_feedback == _SearchFeedback.empty) ...[
+                if (_showEmptyValidation) ...[
                   const SizedBox(height: 12),
                   const Text(
                     kSearchEmptyValidation,
                     style: TextStyle(color: Color(0xFFFF8A80), fontSize: 14),
                   ),
                 ],
-                if (submitted) ...[
+                if (searching) ...[
                   const SizedBox(height: 28),
-                  const _SearchStatus(),
+                  Expanded(
+                    child: _SearchBody(state: search, onOpen: _openResult),
+                  ),
+                ] else ...[
+                  const SizedBox(height: 24),
+                  Expanded(child: _CategoryCatalog(onSelect: _submitCategory)),
                 ],
-                const SizedBox(height: 24),
-                Expanded(child: _CategoryCatalog(onSelect: _submitCategory)),
               ],
             ),
           ),
@@ -139,21 +178,214 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 }
 
-class _SearchStatus extends StatelessWidget {
-  const _SearchStatus();
+/// Cruceta atenuada para vaciar el campo. Solo se muestra si hay texto.
+class _ClearSearchButton extends StatelessWidget {
+  const _ClearSearchButton({required this.onPressed});
+
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(horizontal: 12),
-      child: Text(
-        kSearchNextStepCopy,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          color: MelodixColors.muted,
-          fontSize: 16,
-          height: 1.45,
+    return IconButton(
+      key: SearchKeys.clear,
+      tooltip: 'Borrar búsqueda',
+      onPressed: onPressed,
+      style: IconButton.styleFrom(
+        foregroundColor: MelodixColors.tabMuted,
+        shape: const CircleBorder(),
+        overlayColor: MelodixColors.accentWash,
+        tapTargetSize: MaterialTapTargetSize.padded,
+        minimumSize: const Size(40, 40),
+      ),
+      icon: const Icon(Icons.close_rounded, size: 20),
+    );
+  }
+}
+
+class _SearchBody extends StatelessWidget {
+  const _SearchBody({required this.state, required this.onOpen});
+
+  final SearchUiState state;
+  final ValueChanged<SearchResult> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    switch (state.phase) {
+      case SearchPhase.idle:
+        return const SizedBox.shrink();
+      case SearchPhase.loading:
+        return const _SearchLoading();
+      case SearchPhase.empty:
+        return const _SearchMessage(
+          key: SearchKeys.emptyResults,
+          text: kSearchEmptyResultsCopy,
+        );
+      case SearchPhase.error:
+        return _SearchMessage(
+          key: SearchKeys.error,
+          text: state.message ?? 'No se pudo buscar. Inténtalo de nuevo.',
+          isError: true,
+        );
+      case SearchPhase.results:
+        return _SearchResults(results: state.results, onOpen: onOpen);
+    }
+  }
+}
+
+class _SearchLoading extends StatelessWidget {
+  const _SearchLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Align(
+      alignment: Alignment.topCenter,
+      child: Padding(
+        padding: EdgeInsets.only(top: 24),
+        child: CircularProgressIndicator(key: SearchKeys.loading),
+      ),
+    );
+  }
+}
+
+class _SearchMessage extends StatelessWidget {
+  const _SearchMessage({super.key, required this.text, this.isError = false});
+
+  final String text;
+  final bool isError;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: isError ? const Color(0xFFFF8A80) : MelodixColors.muted,
+            fontSize: 16,
+            height: 1.45,
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class _SearchResults extends StatelessWidget {
+  const _SearchResults({required this.results, required this.onOpen});
+
+  final List<SearchResult> results;
+  final ValueChanged<SearchResult> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.separated(
+      key: SearchKeys.results,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      itemCount: results.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 2),
+      itemBuilder: (context, index) {
+        final result = results[index];
+        return _SearchResultTile(result: result, onTap: () => onOpen(result));
+      },
+    );
+  }
+}
+
+/// Fila de pista al estilo Spotify: portada cuadrada, nombre y artista.
+class _SearchResultTile extends StatelessWidget {
+  const _SearchResultTile({required this.result, required this.onTap});
+
+  final SearchResult result;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: SearchKeys.result(result.videoId),
+        onTap: onTap,
+        overlayColor: const WidgetStatePropertyAll(MelodixColors.accentWash),
+        child: Padding(
+          // Altura cómoda sobre la portada de 56, como una fila de Spotify.
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+          child: Row(
+            children: [
+              _ResultCover(videoId: result.videoId, url: result.thumbnailUrl),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      result.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        height: 1.25,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      result.channelTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: MelodixColors.tabMuted,
+                        fontSize: 13,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Portada cuadrada: recorta la miniatura 16:9 de YouTube a un álbum.
+class _ResultCover extends StatelessWidget {
+  const _ResultCover({required this.videoId, required this.url});
+
+  final String videoId;
+  final String? url;
+
+  static const double _size = 56;
+
+  @override
+  Widget build(BuildContext context) {
+    final placeholder = ColoredBox(
+      color: MelodixColors.searchFill,
+      child: const Center(
+        child: Icon(Icons.music_note, color: MelodixColors.tabMuted, size: 22),
+      ),
+    );
+
+    return ClipRRect(
+      key: SearchKeys.resultCover(videoId),
+      borderRadius: BorderRadius.circular(4),
+      child: SizedBox(
+        width: _size,
+        height: _size,
+        child: url == null
+            ? placeholder
+            : Image.network(
+                url!,
+                fit: BoxFit.cover,
+                width: _size,
+                height: _size,
+                errorBuilder: (_, _, _) => placeholder,
+              ),
       ),
     );
   }
@@ -181,26 +413,66 @@ class _CategoryCatalog extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Expanded(
-          child: GridView.builder(
-            padding: EdgeInsets.zero,
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 2.35,
-            ),
-            itemCount: kSearchCategories.length,
-            itemBuilder: (context, index) {
-              final category = kSearchCategories[index];
-              return _CategoryTile(
-                category: category,
-                onTap: () => onSelect(category.name),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return _CategoryGrid(
+                constraints: constraints,
+                onSelect: onSelect,
               );
             },
           ),
         ),
       ],
+    );
+  }
+}
+
+class _CategoryGrid extends StatelessWidget {
+  const _CategoryGrid({required this.constraints, required this.onSelect});
+
+  final BoxConstraints constraints;
+  final ValueChanged<String> onSelect;
+
+  static const double _spacing = 10;
+  static const double _minTileHeight = 78;
+  static const double _wideBreakpoint = 560;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = constraints.maxWidth;
+    final height = constraints.maxHeight;
+    final columns = width >= _wideBreakpoint ? 3 : 2;
+    final rows = (kSearchCategories.length / columns).ceil();
+    final fittedHeight = rows == 0
+        ? _minTileHeight
+        : (height - _spacing * (rows - 1)) / rows;
+    final tileHeight = fittedHeight >= _minTileHeight
+        ? fittedHeight
+        : _minTileHeight;
+    final canFit = fittedHeight >= _minTileHeight - 0.5;
+    final tileWidth = (width - _spacing * (columns - 1)) / columns;
+    final aspectRatio = tileHeight <= 0 ? 1.0 : tileWidth / tileHeight;
+
+    return GridView.builder(
+      padding: EdgeInsets.zero,
+      physics: canFit
+          ? const NeverScrollableScrollPhysics()
+          : const AlwaysScrollableScrollPhysics(),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
+        mainAxisSpacing: _spacing,
+        crossAxisSpacing: _spacing,
+        childAspectRatio: aspectRatio <= 0 ? 1 : aspectRatio,
+      ),
+      itemCount: kSearchCategories.length,
+      itemBuilder: (context, index) {
+        final category = kSearchCategories[index];
+        return _CategoryTile(
+          category: category,
+          onTap: () => onSelect(category.name),
+        );
+      },
     );
   }
 }
@@ -219,34 +491,33 @@ class _CategoryTile extends StatelessWidget {
         key: SearchKeys.category(category.name),
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
-        splashColor: MelodixColors.accentWash,
-        highlightColor: MelodixColors.accentWash,
+        splashColor: const Color(0x33FFFFFF),
+        highlightColor: const Color(0x1AFFFFFF),
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: MelodixColors.hairline),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                category.accent.withValues(alpha: 0.42),
-                MelodixColors.searchFill,
-              ],
-            ),
+            // Campo plano del color del género, sin dibujos ni degradados claros.
+            color: category.accent,
           ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
-            child: Align(
-              alignment: Alignment.bottomLeft,
-              child: Text(
-                category.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.2,
+          child: Align(
+            alignment: Alignment.bottomLeft,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 14, 16),
+              // Encaja nombres largos (Electrónica) sin recortar en teselas estrechas.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  category.name,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.35,
+                    height: 1.12,
+                  ),
                 ),
               ),
             ),

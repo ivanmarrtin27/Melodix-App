@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:melodix/core/theme/melodix_theme.dart';
 
-/// Shared spacing for logged-in tab screens.
+/// Espaciado compartido de las pantallas de pestaña con sesión.
 abstract final class TabScreenLayout {
   static const double horizontalPadding = 20;
   static const double topPadding = 20;
@@ -15,7 +15,7 @@ abstract final class TabScreenLayout {
   );
 }
 
-/// Large left-aligned title used by Inicio, Buscar, Biblioteca and Perfil.
+/// Título grande alineado a la izquierda que usan Inicio, Buscar, Biblioteca y Perfil.
 class ScreenHeader extends StatelessWidget {
   const ScreenHeader({super.key, required this.title, this.subtitle});
 
@@ -50,7 +50,7 @@ class ScreenHeader extends StatelessWidget {
   }
 }
 
-/// Short green underline that sits under the large title.
+/// Subrayado verde corto que va bajo el título grande.
 class _TitleAccent extends StatelessWidget {
   const _TitleAccent();
 

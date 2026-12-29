@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melodix/app.dart';
+import 'package:melodix/core/supabase/supabase_config.dart';
 import 'package:melodix/features/player/audio_player_handler.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 export 'package:melodix/app.dart';
 
@@ -16,14 +18,20 @@ late AudioHandler audioHandler;
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Cliente con URL y clave publicable. La clave de YouTube no está en Dart.
+  await Supabase.initialize(
+    url: SupabaseConfig.url,
+    publishableKey: SupabaseConfig.publishableKey,
+  );
+
   if (!kIsWeb && (Platform.isWindows || Platform.isLinux)) {
     JustAudioMediaKit.ensureInitialized();
   }
 
   await _requestNotificationPermission();
 
-  // Native demo player stays initialized. Startup UI is login/tabs, not the
-  // player. YouTube audio is never sent to this handler.
+  // El reproductor nativo de demo sigue inicializado. La UI de arranque es login/pestañas, no el
+  // reproductor. El audio de YouTube nunca se envía a este handler.
   audioHandler = await _initAudioHandler();
   runApp(const ProviderScope(child: MelodixApp()));
 }
@@ -50,8 +58,8 @@ Future<AudioHandler> _initAudioHandler() async {
     );
   }
 
-  // Desktop builds keep a local handler so the same UI can be exercised
-  // without lock-screen integration, which audio_service does not provide
-  // on Windows.
+  // Las compilaciones de escritorio mantienen un handler local para poder probar la misma UI
+  // sin integración de pantalla de bloqueo, que audio_service no ofrece
+  // en Windows.
   return AudioPlayerHandler();
 }

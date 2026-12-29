@@ -1,11 +1,11 @@
 import 'package:audio_service/audio_service.dart';
 
-/// Royalty-free demo tracks from SoundHelix.
+/// Pistas demo libres de derechos de SoundHelix.
 ///
-/// SoundHelix generates music algorithmically and publishes the MP3 examples
-/// for testing audio players: https://www.soundhelix.com/audio-examples
-/// These URLs are remote MP3 files with documented demo/test rights.
-/// They are not a commercial catalog and are not YouTube streams.
+/// SoundHelix genera música de forma algorítmica y publica los MP3 de ejemplo
+/// para probar reproductores de audio: https://www.soundhelix.com/audio-examples
+/// Estas URLs son MP3 remotos con derechos de demo/prueba documentados.
+/// No son un catálogo comercial ni streams de YouTube.
 const List<MediaItem> demoPlaylist = [
   MediaItem(
     id: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',

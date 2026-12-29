@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:melodix/core/motion/melodix_motion.dart';
 
-/// Subtle press feedback for primary actions. Does not steal taps from [child].
+/// Respuesta sutil al pulsar acciones principales. No roba los toques de [child].
 class PressableScale extends StatefulWidget {
   const PressableScale({super.key, required this.child});
 

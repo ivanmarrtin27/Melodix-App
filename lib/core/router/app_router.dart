@@ -8,10 +8,12 @@ import 'package:melodix/features/auth/register_screen.dart';
 import 'package:melodix/features/home/home_screen.dart';
 import 'package:melodix/features/playlists/library_screen.dart';
 import 'package:melodix/features/profile/profile_screen.dart';
+import 'package:melodix/features/search/search_result.dart';
 import 'package:melodix/features/search/search_screen.dart';
 import 'package:melodix/features/shell/animated_branch_container.dart';
 import 'package:melodix/features/shell/main_shell.dart';
 import 'package:melodix/features/splash/splash_screen.dart';
+import 'package:melodix/features/youtube/youtube_watch_screen.dart';
 
 class _AuthRefresh extends ChangeNotifier {
   void ping() => notifyListeners();
@@ -113,6 +115,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: '/watch/:videoId',
+        pageBuilder: (context, state) {
+          final videoId = state.pathParameters['videoId'] ?? '';
+          final extra = state.extra;
+          final result = extra is SearchResult
+              ? extra
+              : SearchResult(
+                  videoId: videoId,
+                  title: 'YouTube',
+                  channelTitle: 'YouTube',
+                );
+          return melodixFadePage(
+            key: state.pageKey,
+            child: YoutubeWatchScreen(result: result),
+          );
+        },
       ),
     ],
   );

@@ -63,9 +63,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               keyboardType: TextInputType.text,
               autofillHints: const [AutofillHints.username],
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Usuario o correo',
-              ),
+              decoration: const InputDecoration(labelText: 'Usuario o correo'),
               validator: AuthValidators.loginIdentifier,
             ),
             const SizedBox(height: 12),
@@ -107,7 +105,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             GoogleSignInButton(
               key: AuthKeys.loginGoogle,
               label: 'Iniciar sesión con Google',
-              onPressed: () => showGoogleSignInUnavailable(context),
+              onPressed: () => signInWithGoogleDevShortcut(ref),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              kGoogleDevAdminNote,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: MelodixColors.muted, fontSize: 12),
             ),
             const SizedBox(height: 12),
             TextButton(

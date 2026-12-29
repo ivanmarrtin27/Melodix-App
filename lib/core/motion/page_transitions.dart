@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:melodix/core/motion/fade_slide.dart';
 import 'package:melodix/core/motion/melodix_motion.dart';
 
-/// Auth page: fade with a slight horizontal slide.
+/// Página de autenticación: fundido con un ligero deslizamiento horizontal.
 CustomTransitionPage<void> melodixAuthPage({
   required LocalKey key,
   required Widget child,
@@ -28,7 +28,7 @@ CustomTransitionPage<void> melodixAuthPage({
   );
 }
 
-/// Shell / post-login: fade only, no hard cut from auth.
+/// Shell / post-login: solo fundido, sin corte brusco desde el acceso.
 CustomTransitionPage<void> melodixFadePage({
   required LocalKey key,
   required Widget child,

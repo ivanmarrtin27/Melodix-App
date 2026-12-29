@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:melodix/core/motion/melodix_motion.dart';
 
-/// Fade + slight slide driven by [animation]. Used by pages and entrances.
+/// Fundido + ligero deslizamiento dirigido por [animation]. Lo usan páginas y entradas.
 class FadeSlideTransition extends StatelessWidget {
   const FadeSlideTransition({
     super.key,
@@ -30,7 +30,7 @@ class FadeSlideTransition extends StatelessWidget {
   }
 }
 
-/// One-shot fade/slide for a block of content (tab titles, profile body).
+/// Fundido/deslizamiento de un solo uso para un bloque de contenido (títulos de pestaña, cuerpo de perfil).
 class ContentEntrance extends StatefulWidget {
   const ContentEntrance({super.key, required this.child});
 
@@ -80,7 +80,7 @@ class _ContentEntranceState extends State<ContentEntrance>
   }
 }
 
-/// Staggers fade/slide for a column of children on first appearance.
+/// Escalonar el fundido/deslizamiento de una columna de hijos en la primera aparición.
 class StaggeredEntrance extends StatefulWidget {
   const StaggeredEntrance({
     super.key,
@@ -191,7 +191,7 @@ class _StaggeredEntranceState extends State<StaggeredEntrance>
   }
 }
 
-/// Fades and slides form-level error copy instead of popping it in.
+/// Funde y desliza el error de formulario en lugar de mostrarlo de golpe.
 class AnimatedFormError extends StatelessWidget {
   const AnimatedFormError({super.key, required this.message});
 

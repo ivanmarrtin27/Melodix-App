@@ -1,19 +1,19 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:melodix/core/motion/pressable_scale.dart';
 import 'package:melodix/core/theme/melodix_theme.dart';
+import 'package:melodix/features/auth/auth_controller.dart';
 
-const String kGoogleSignInUnavailableMessage =
-    'El inicio con Google aún no está disponible';
+/// Nota pequeña de desarrollo. No bloquea el acceso.
+const String kGoogleDevAdminNote = 'En desarrollo, Google entra como admin.';
 
-void showGoogleSignInUnavailable(BuildContext context) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      const SnackBar(content: Text(kGoogleSignInUnavailableMessage)),
-    );
+/// Abre la sesión mock admin. Sin OAuth, sin `google_sign_in` y sin red.
+void signInWithGoogleDevShortcut(WidgetRef ref) {
+  ref.read(authControllerProvider.notifier).signInAsDemoAdmin();
 }
 
-/// Visual-only Google button. Does not start OAuth or change the mock session.
+/// Botón de Google solo visual. En desarrollo llama al atajo mock admin.
+/// No inicia OAuth ni usa el paquete `google_sign_in`.
 class GoogleSignInButton extends StatelessWidget {
   const GoogleSignInButton({super.key, required this.label, this.onPressed});
 
@@ -81,7 +81,7 @@ class AuthOrDivider extends StatelessWidget {
   }
 }
 
-/// Multicolor G drawn locally. No assets and no network.
+/// G multicolor dibujada en local. Sin assets ni red.
 class GoogleGMark extends StatelessWidget {
   const GoogleGMark({super.key, this.size = 20});
 
@@ -122,7 +122,7 @@ class _GoogleGPainter extends CustomPainter {
         ..isAntiAlias = true;
     }
 
-    // Clockwise from just below the east opening.
+    // En sentido horario desde justo debajo de la abertura este.
     canvas.drawArc(oval, 0.18, 1.22, false, ring(_blue));
     canvas.drawArc(oval, 1.40, 1.28, false, ring(_green));
     canvas.drawArc(oval, 2.68, 1.42, false, ring(_yellow));
@@ -144,7 +144,7 @@ class _GoogleGPainter extends CustomPainter {
         ..isAntiAlias = true,
     );
 
-    // Keep the G opening on the right of the ring.
+    // Mantener la abertura de la G a la derecha del anillo.
     canvas.drawArc(oval, -0.22, 0.40, false, ring(Colors.white));
   }
 

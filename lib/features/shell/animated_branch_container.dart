@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:melodix/core/motion/melodix_motion.dart';
 
-/// Keeps branch navigators alive and transitions when the selected tab changes.
+/// Mantiene vivos los navegadores de cada rama y transiciona al cambiar de pestaña.
 class AnimatedBranchContainer extends StatefulWidget {
   const AnimatedBranchContainer({
     super.key,

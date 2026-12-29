@@ -5,12 +5,57 @@ import 'package:melodix/app.dart';
 import 'package:melodix/core/theme/melodix_logo.dart';
 import 'package:melodix/features/auth/auth_keys.dart';
 import 'package:melodix/features/search/search_keys.dart';
+import 'package:melodix/features/search/search_result.dart';
 import 'package:melodix/features/search/search_screen.dart';
+import 'package:melodix/features/search/youtube_search_client.dart';
 import 'package:melodix/features/splash/splash_screen.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-Future<void> _pumpApp(WidgetTester tester) async {
-  await tester.pumpWidget(const ProviderScope(child: MelodixApp()));
+/// Doble de búsqueda: los tests no llaman a la Edge Function ni a YouTube.
+class FakeYoutubeSearchClient implements YoutubeSearchClient {
+  FakeYoutubeSearchClient({
+    this.results = const [
+      SearchResult(
+        videoId: 'demoVideo1',
+        title: 'Resultado de prueba',
+        channelTitle: 'Canal de prueba',
+      ),
+    ],
+    this.errorMessage,
+  });
+
+  final List<SearchResult> results;
+  final String? errorMessage;
+
+  @override
+  Future<List<SearchResult>> search(String query, {int maxResults = 15}) async {
+    if (errorMessage != null) {
+      throw YoutubeSearchException(errorMessage!);
+    }
+    return results;
+  }
+}
+
+Future<void> _pumpApp(
+  WidgetTester tester, {
+  YoutubeSearchClient? searchClient,
+}) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        youtubeSearchClientProvider.overrideWithValue(
+          searchClient ?? FakeYoutubeSearchClient(),
+        ),
+      ],
+      child: const MelodixApp(),
+    ),
+  );
   await tester.pumpAndSettle();
+}
+
+Future<void> _settleSearch(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump();
 }
 
 void main() {
@@ -31,24 +76,34 @@ void main() {
     expect(find.text('Inicio'), findsNothing);
   });
 
-  testWidgets('Google sign-in button is visual only on login and register', (
+  testWidgets('Google button on login opens the mock admin shell', (
     tester,
   ) async {
     await _pumpApp(tester);
 
     expect(find.text('Iniciar sesión con Google'), findsOneWidget);
+    expect(
+      find.text('En desarrollo, Google entra como admin.'),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(AuthKeys.loginGoogle));
     await tester.pumpAndSettle();
 
+    expect(find.text('Inicio'), findsWidgets);
     expect(
-      find.text('El inicio con Google aún no está disponible'),
+      find.text('Tu música, en un vistazo. El contenido llegará más adelante.'),
       findsOneWidget,
     );
-    expect(find.text('Inicia sesión para continuar'), findsOneWidget);
-    expect(find.text('Inicio'), findsNothing);
 
-    await tester.pump(const Duration(seconds: 4));
+    await tester.tap(find.text('Perfil').last);
     await tester.pumpAndSettle();
+    expect(find.text('admin'), findsWidgets);
+  });
+
+  testWidgets('Google button on register opens the mock admin shell', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
     await tester.ensureVisible(find.byKey(AuthKeys.loginGoRegister));
     await tester.tap(find.byKey(AuthKeys.loginGoRegister));
     await tester.pumpAndSettle();
@@ -58,12 +113,15 @@ void main() {
     await tester.tap(find.byKey(AuthKeys.registerGoogle));
     await tester.pumpAndSettle();
 
+    expect(find.text('Inicio'), findsWidgets);
     expect(
-      find.text('El inicio con Google aún no está disponible'),
+      find.text('Tu música, en un vistazo. El contenido llegará más adelante.'),
       findsOneWidget,
     );
-    expect(find.text('Crea tu cuenta'), findsOneWidget);
-    expect(find.text('Inicio'), findsNothing);
+
+    await tester.tap(find.text('Perfil').last);
+    await tester.pumpAndSettle();
+    expect(find.text('admin'), findsWidgets);
   });
 
   testWidgets('Login shows errors when fields are empty', (tester) async {
@@ -210,7 +268,7 @@ void main() {
     expect(find.text('Correo o contraseña incorrectos'), findsOneWidget);
   });
 
-  testWidgets('Search tab shows field, categories and next-step state', (
+  testWidgets('Search tab shows field, categories and mocked results', (
     tester,
   ) async {
     await _pumpApp(tester);
@@ -229,34 +287,189 @@ void main() {
     expect(find.text(kSearchCategoriesTitle), findsOneWidget);
     expect(find.text('Pop'), findsOneWidget);
     expect(find.text('Rock'), findsOneWidget);
+    expect(find.text('Jazz'), findsOneWidget);
+    expect(find.byKey(SearchKeys.category('Pop')), findsOneWidget);
+    expect(find.byKey(SearchKeys.category('Jazz')), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Buscar'), findsNothing);
     expect(find.byKey(const Key('search-submit')), findsNothing);
+    expect(find.byKey(SearchKeys.clear), findsNothing);
+    expect(find.byTooltip('Borrar búsqueda'), findsNothing);
 
     await tester.tap(find.byKey(SearchKeys.field));
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pump();
     expect(find.text(kSearchEmptyValidation), findsOneWidget);
-    expect(find.text(kSearchNextStepCopy), findsNothing);
+    expect(find.byKey(SearchKeys.results), findsNothing);
     expect(find.byKey(SearchKeys.categories), findsOneWidget);
 
     await tester.enterText(find.byKey(SearchKeys.field), 'Bohemian Rhapsody');
-    await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pump();
+    expect(find.byKey(SearchKeys.clear), findsOneWidget);
+    expect(find.byTooltip('Borrar búsqueda'), findsOneWidget);
 
-    expect(find.text(kSearchNextStepCopy), findsOneWidget);
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await _settleSearch(tester);
+
+    expect(find.byKey(SearchKeys.results), findsOneWidget);
+    expect(find.text('Resultado de prueba'), findsOneWidget);
+    expect(find.text('Canal de prueba'), findsOneWidget);
+    expect(find.byKey(SearchKeys.result('demoVideo1')), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(SearchKeys.resultCover('demoVideo1'))),
+      const Size(56, 56),
+    );
     expect(find.text('Bohemian Rhapsody'), findsOneWidget);
     expect(find.text(kSearchEmptyValidation), findsNothing);
+    expect(find.byKey(SearchKeys.categories), findsNothing);
+    expect(find.text(kSearchCategoriesTitle), findsNothing);
+    expect(find.text('Pop'), findsNothing);
+
+    await tester.tap(find.byKey(SearchKeys.clear));
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(find.byKey(SearchKeys.field)).controller?.text,
+      isEmpty,
+    );
+    expect(find.byKey(SearchKeys.clear), findsNothing);
     expect(find.byKey(SearchKeys.categories), findsOneWidget);
+    expect(find.text(kSearchCategoriesTitle), findsOneWidget);
+    expect(find.text('Pop'), findsOneWidget);
+    expect(find.byKey(SearchKeys.results), findsNothing);
 
     await tester.tap(find.byKey(SearchKeys.category('Rock')));
-    await tester.pump();
+    await _settleSearch(tester);
 
-    expect(find.text('Rock'), findsWidgets);
     expect(
       tester.widget<TextField>(find.byKey(SearchKeys.field)).controller?.text,
       'Rock',
     );
-    expect(find.text(kSearchNextStepCopy), findsOneWidget);
+    expect(find.byKey(SearchKeys.results), findsOneWidget);
+    expect(find.text('Resultado de prueba'), findsOneWidget);
+    expect(find.byKey(SearchKeys.categories), findsNothing);
+    expect(find.text('Pop'), findsNothing);
+    expect(find.byKey(SearchKeys.clear), findsOneWidget);
+
+    await tester.tap(find.byKey(SearchKeys.clear));
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(find.byKey(SearchKeys.field)).controller?.text,
+      isEmpty,
+    );
+    expect(find.byKey(SearchKeys.clear), findsNothing);
+    expect(find.byKey(SearchKeys.categories), findsOneWidget);
+    expect(find.byKey(SearchKeys.category('Rock')), findsOneWidget);
+    expect(find.byKey(SearchKeys.results), findsNothing);
+  });
+
+  testWidgets('Search clear button hides when empty and restores categories', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+
+    await tester.enterText(find.byKey(AuthKeys.loginEmail), 'admin');
+    await tester.enterText(find.byKey(AuthKeys.loginPassword), 'admin');
+    await tester.tap(find.byKey(AuthKeys.loginSubmit));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Buscar').last);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(SearchKeys.clear), findsNothing);
+    expect(find.byKey(SearchKeys.categories), findsOneWidget);
+
+    await tester.enterText(find.byKey(SearchKeys.field), 'Daft Punk');
+    await tester.pump();
+    expect(find.byKey(SearchKeys.clear), findsOneWidget);
+    expect(find.byTooltip('Borrar búsqueda'), findsOneWidget);
+
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await _settleSearch(tester);
+    expect(find.byKey(SearchKeys.categories), findsNothing);
+    expect(find.byKey(SearchKeys.results), findsOneWidget);
+    expect(find.text('Resultado de prueba'), findsOneWidget);
+
+    await tester.tap(find.byKey(SearchKeys.clear));
+    await tester.pump();
+
+    expect(
+      tester.widget<TextField>(find.byKey(SearchKeys.field)).controller?.text,
+      isEmpty,
+    );
+    expect(find.byKey(SearchKeys.clear), findsNothing);
+    expect(find.byKey(SearchKeys.categories), findsOneWidget);
+    expect(find.text(kSearchCategoriesTitle), findsOneWidget);
+    expect(find.text('Pop'), findsOneWidget);
+    expect(find.byKey(SearchKeys.results), findsNothing);
+    expect(find.text(kSearchEmptyValidation), findsNothing);
+  });
+
+  testWidgets('Search shows the Spanish server error without fake results', (
+    tester,
+  ) async {
+    const serverMessage =
+        'Búsqueda no configurada en el servidor (YOUTUBE_API_KEY inválida o API no habilitada).';
+    await _pumpApp(
+      tester,
+      searchClient: FakeYoutubeSearchClient(errorMessage: serverMessage),
+    );
+
+    await tester.enterText(find.byKey(AuthKeys.loginEmail), 'admin');
+    await tester.enterText(find.byKey(AuthKeys.loginPassword), 'admin');
+    await tester.tap(find.byKey(AuthKeys.loginSubmit));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Buscar').last);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(SearchKeys.field), 'Queen');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await _settleSearch(tester);
+
+    expect(find.byKey(SearchKeys.error), findsOneWidget);
+    expect(find.text(serverMessage), findsOneWidget);
+    expect(find.byKey(SearchKeys.results), findsNothing);
+    expect(find.text('Resultado de prueba'), findsNothing);
+    expect(find.byKey(SearchKeys.categories), findsNothing);
+  });
+
+  testWidgets('Search shows empty copy when the server returns no videos', (
+    tester,
+  ) async {
+    await _pumpApp(
+      tester,
+      searchClient: FakeYoutubeSearchClient(results: const []),
+    );
+
+    await tester.enterText(find.byKey(AuthKeys.loginEmail), 'admin');
+    await tester.enterText(find.byKey(AuthKeys.loginPassword), 'admin');
+    await tester.tap(find.byKey(AuthKeys.loginSubmit));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Buscar').last);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(SearchKeys.field), 'zzzz-no-hits');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await _settleSearch(tester);
+
+    expect(find.byKey(SearchKeys.emptyResults), findsOneWidget);
+    expect(find.text(kSearchEmptyResultsCopy), findsOneWidget);
+    expect(find.byKey(SearchKeys.results), findsNothing);
+  });
+
+  test('Edge Function errors keep the Spanish server message', () {
+    const error = FunctionsHttpException(
+      status: 503,
+      details: {
+        'error': 'misconfigured',
+        'message': 'Búsqueda no configurada en el servidor (YOUTUBE_API_KEY inválida o API no habilitada).',
+      },
+    );
+
+    expect(
+      spanishMessageFromFunctionError(error),
+      'Búsqueda no configurada en el servidor (YOUTUBE_API_KEY inválida o API no habilitada).',
+    );
   });
 
   testWidgets('Demo login with admin/admin enters the shell', (tester) async {
